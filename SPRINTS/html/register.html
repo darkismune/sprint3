@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro - Carona Universitária</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="header-container">
+            <div class="logo">
+                <a href="index.html">Carona Universitária</a>
+            </div>
+            <nav>
+                <ul class="nav-links">
+                    <li><a href="login.html">Login</a></li>
+                    <li><a href="register.html">Registro</a></li>
+                </ul>
+            </nav>
+            <div id="theme-switcher" class="theme-switcher">
+                <i class="fas fa-moon"></i>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content container">
+        <div class="form-container">
+            <h1>Registro</h1>
+            <form id="register-form">
+                <div id="status-message" class="alert" style="display: none;"></div>
+                <div class="form-group">
+                    <label for="username">Usuário</label>
+                    <input type="text" id="username" name="username" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Senha</label>
+                    <input type="password" id="password" name="password" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Qual é o seu papel?</label>
+                    <div>
+                        <input type="radio" id="role-driver" name="role" value="driver" checked required>
+                        <label for="role-driver">Motorista (Oferece Caronas)</label>
+                    </div>
+                    <div>
+                        <input type="radio" id="role-rider" name="role" value="rider" required>
+                        <label for="role-rider">Passageiro (Pede Caronas)</label>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Registrar</button>
+            </form>
+            <p style="text-align: center; margin-top: 1rem;">Já tem uma conta? <a href="login.html">Faça login</a></p>
+        </div>
+    </main>
+
+    <script src="/js/main.js"></script>
+    <script src="/js/auth.js"></script>
+    <script>
+        document.getElementById('register-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = e.target.username.value;
+            const password = e.target.password.value;
+            const role = e.target.role.value;
+            const statusElement = document.getElementById('status-message');
+
+            const result = registerUser(username, password, role);
+            statusElement.textContent = result.message;
+            statusElement.style.display = 'block';
+
+            if (result.success) {
+                statusElement.className = 'alert alert-success';
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 2000); // Redireciona após 2 segundos
+            } else {
+                statusElement.className = 'alert alert-danger';
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel do Motorista - Carona Universitária</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+    <header class="header">
+        <div class="header-container">
+            <div class="logo">
+                <a href="index.html">Carona Universitária</a>
+            </div>
+            <nav>
+                <ul class="nav-links">
+                    <li><a href="offer-ride.html">Oferecer Carona</a></li>
+                    <li><a href="#" onclick="logoutUser(); window.location.href='index.html';">Sair</a></li>
+                </ul>
+            </nav>
+            <div id="theme-switcher" class="theme-switcher">
+                <i class="fas fa-moon"></i>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content container">
+        <div class="dashboard-header">
+            <h1>Painel do Motorista</h1>
+            <a href="offer-ride.html" class="btn btn-primary"><i class="fas fa-plus"></i> Nova Carona</a>
+        </div>
+
+        <div class="dashboard-sections">
+            <section class="dashboard-section">
+                <h2>Suas Caronas</h2>
+                <div id="created-rides-list" class="ride-list">
+                    </div>
+            </section>
+        </div>
+    </main>
+    
+    <script src="/js/main.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/utils.js"></script>
+    <script src="/js/dashboard-driver.js"></script>
+</body>
+</html>

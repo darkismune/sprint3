@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Carona Universitária</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="header-container">
+            <div class="logo">
+                <a href="index.html">Carona Universitária</a>
+            </div>
+            <nav>
+                <ul class="nav-links">
+                    <li><a href="#" onclick="logoutUser(); window.location.href='index.html';">Sair (Admin)</a></li>
+                </ul>
+            </nav>
+            <div id="theme-switcher" class="theme-switcher">
+                <i class="fas fa-moon"></i>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content container">
+        <div class="form-container">
+            <h1>Painel Admin (Apenas para Testes)</h1>
+            <p>Use esta página para gerar dados de exemplo para o seu projeto.</p>
+            <button id="generate-data-btn" class="btn btn-primary">Gerar Dados de Exemplo</button>
+            <button id="clear-data-btn" class="btn btn-danger">Limpar Dados</button>
+        </div>
+    </main>
+
+    <script src="/js/main.js"></script>
+    <script src="/js/auth.js"></script>
+    <script>
+        document.getElementById('generate-data-btn').addEventListener('click', () => {
+            const mockUsers = [
+                { username: 'motorista1', password: '123', role: 'driver', id: 'd1' },
+                { username: 'motorista2', password: '123', role: 'driver', id: 'd2' },
+                { username: 'passageiro1', password: '123', role: 'rider', id: 'r1' },
+                { username: 'passageiro2', password: '123', role: 'rider', id: 'r2' }
+            ];
+
+            const mockRides = [
+                {
+                    id: 'ride1', driverId: 'd1', driverName: 'motorista1', carType: 'SUV', capacity: 4, passengers: [],
+                    shift: 'Manhã', time: '07:30', originName: 'Bairro A', destinationName: 'Centro', price: 10.50,
+                    originCoords: { lat: -23.5505, lng: -46.6333 }, destinationCoords: { lat: -23.5613, lng: -46.6550 }, eta: 20
+                },
+                {
+                    id: 'ride2', driverId: 'd2', driverName: 'motorista2', carType: 'Sedan', capacity: 3, passengers: ['r1'],
+                    shift: 'Tarde', time: '13:00', originName: 'Bairro B', destinationName: 'Shopping', price: 5.00,
+                    originCoords: { lat: -23.5400, lng: -46.6100 }, destinationCoords: { lat: -23.5870, lng: -46.6450 }, eta: 25
+                }
+            ];
+            
+            const mockRequests = [
+                { id: 'req1', rideId: 'ride2', riderId: 'r1', riderName: 'passageiro1', status: 'accepted' },
+                { id: 'req2', rideId: 'ride1', riderId: 'r2', riderName: 'passageiro2', status: 'pending' },
+            ];
+
+            localStorage.setItem('users', JSON.stringify(mockUsers));
+            localStorage.setItem('rides', JSON.stringify(mockRides));
+            localStorage.setItem('rideRequests', JSON.stringify(mockRequests));
+            alert('Dados de exemplo gerados com sucesso!');
+        });
+        
+        document.getElementById('clear-data-btn').addEventListener('click', () => {
+            localStorage.removeItem('users');
+            localStorage.removeItem('rides');
+            localStorage.removeItem('rideRequests');
+            localStorage.removeItem('currentUser');
+            alert('Todos os dados do localStorage foram apagados!');
+        });
+    </script>
+</body>
+</html>

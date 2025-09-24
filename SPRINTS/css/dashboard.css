@@ -1,0 +1,36 @@
+/* Versão 1.0 */
+/* Este arquivo é específico para as telas de dashboard */
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.dashboard-sections {
+    display: grid;
+    gap: 2rem;
+}
+
+.dashboard-section h2 {
+    margin-bottom: 1rem;
+    color: var(--primary-color);
+}
+
+.dashboard-section .ride-card .requests-list {
+    margin-top: 1rem;
+    border-top: 1px solid var(--border-light);
+    padding-top: 1rem;
+}
+
+.dashboard-section .ride-card .requests-list .request-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px dashed var(--border-light);
+}
+
+.dashboard-section .ride-card .requests-list .request-item:last-child {
+    border-bottom: none;
+}

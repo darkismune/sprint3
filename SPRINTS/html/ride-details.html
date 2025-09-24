@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalhes da Carona - Carona Universitária</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+</head>
+<body>
+    <header class="header">
+        <div class="header-container">
+            <div class="logo">
+                <a href="index.html">Carona Universitária</a>
+            </div>
+            <nav>
+                <ul class="nav-links">
+                    <li><a href="#" id="dashboard-link">Dashboard</a></li>
+                    <li><a href="#" onclick="logoutUser(); window.location.href='index.html';">Sair</a></li>
+                </ul>
+            </nav>
+            <div id="theme-switcher" class="theme-switcher">
+                <i class="fas fa-moon"></i>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content container">
+        <div class="card" id="ride-details-card">
+            <div class="skeleton-loader">
+                <h2 class="skeleton-text"></h2>
+                <p class="skeleton-text"></p>
+                <p class="skeleton-text"></p>
+            </div>
+            </div>
+
+        <div class="card" id="map-container">
+            <h2>Mapa da Rota</h2>
+            <div id="map"></div>
+        </div>
+
+        <div class="card" id="actions-container" style="display: none;">
+            <h2>Ações</h2>
+            <div id="rider-actions">
+                <button id="request-ride-btn" class="btn btn-primary">Pedir Carona</button>
+                <div class="message-section" style="margin-top: 1rem; display: none;">
+                    <h3>Mensagens com o Motorista</h3>
+                    <div id="message-list" class="message-list" style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 1rem; margin-bottom: 1rem;"></div>
+                    <form id="message-form">
+                        <div class="form-group">
+                            <input type="text" id="message-input" class="form-control" placeholder="Digite sua mensagem...">
+                        </div>
+                        <button type="submit" class="btn btn-primary">Enviar</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="driver-actions" style="display: none;">
+                <h2>Pedidos Recebidos</h2>
+                <div id="requests-list">
+                    </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/main.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/utils.js"></script>
+    <script src="/js/map.js"></script>
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const currentUser = getCurrentUser();
+            const urlParams = new URLSearchParams(window.location.search);
+            const rideId = urlParams.get('id');
+
+            if (!currentUser || !rideId) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            // Define o link do dashboard dinamicamente
+            const dashboardLink = document.getElementById('dashboard-link');
+            dashboardLink.href = currentUser.role === 'driver' ? 'dashboard-driver.html' : 'dashboard-rider.html';
+
+            const ride = JSON.parse(localStorage.getItem('rides')).find(r => r.id === rideId);
+            const detailsCard = document.getElementById('ride-details-card');
+
+            if (!ride) {
+                detailsCard.innerHTML = '<p>Carona não encontrada.</p>';
+                document.getElementById('map-container').style.display = 'none';
+                return;
+            }
+
+            // Exibe detalhes da carona
+            detailsCard.innerHTML = `
+                <h2>Carona de ${ride.originName} para ${ride.destinationName}</h2>
+                <p><strong>Motorista:</strong> ${ride.driverName}</p>
+                <p><strong>Carro:</strong> ${ride.carType}</p>
+                <p><strong>Capacidade:</strong> ${ride.capacity}</p>
+                <p><strong>Vagas:</strong> ${ride.capacity - ride.passengers.length} restantes</p>
+                <p><strong>Turno:</strong> ${ride.shift}</p>
+                <p><strong>Horário:</strong> ${ride.time}</p>
+                <p><strong>ETA:</strong> ${ride.eta} minutos</p>
+                <p><strong>Preço:</strong> ${ride.price > 0 ? `R$ ${ride.price.toFixed(2)}` : 'Grátis'}</p>
+            `;
+
+            // Exibe mapa
+            initMap('map');
+            setTimeout(() => { // Espera o mapa inicializar
+                if (ride.originCoords && ride.destinationCoords) {
+                    setMarkers(ride.originCoords, ride.destinationCoords);
+                }
+            }, 500);
+
+            // Exibe ações baseadas no papel do usuário
+            const actionsContainer = document.getElementById('actions-container');
+            actionsContainer.style.display = 'block';
+
+            if (currentUser.role === 'rider') {
+                document.getElementById('rider-actions').style.display = 'block';
+                const requestBtn = document.getElementById('request-ride-btn');
+                const isRequested = JSON.parse(localStorage.getItem('rideRequests') || '[]').some(req => req.rideId === ride.id && req.riderId === currentUser.id);
+                if (isRequested) {
+                    requestBtn.textContent = 'Solicitação Enviada';
+                    requestBtn.disabled = true;
+                    document.querySelector('.message-section').style.display = 'block';
+                }
+
+                requestBtn.addEventListener('click', () => {
+                    const request = {
+                        id: Date.now().toString(),
+                        rideId: ride.id,
+                        riderId: currentUser.id,
+                        riderName: currentUser.username,
+                        status: 'pending' // pending, accepted, rejected
+                    };
+                    let requests = JSON.parse(localStorage.getItem('rideRequests')) || [];
+                    requests.push(request);
+                    localStorage.setItem('rideRequests', JSON.stringify(requests));
+                    alert('Pedido de carona enviado!');
+                    requestBtn.textContent = 'Solicitação Enviada';
+                    requestBtn.disabled = true;
+                    document.querySelector('.message-section').style.display = 'block';
+                });
+
+                // Lógica do chat (simulada)
+                const messageList = document.getElementById('message-list');
+                const messageForm = document.getElementById('message-form');
+
+                function renderMessages() {
+                    messageList.innerHTML = '';
+                    getMessages(rideId).forEach(msg => {
+                        const p = document.createElement('p');
+                        p.textContent = `[${msg.sender}]: ${msg.message}`;
+                        messageList.appendChild(p);
+                    });
+                }
+                
+                messageForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const messageInput = document.getElementById('message-input');
+                    if (messageInput.value) {
+                        sendMessage(rideId, currentUser.username, messageInput.value);
+                        messageInput.value = '';
+                        renderMessages();
+                    }
+                });
+
+                renderMessages();
+
+            } else if (currentUser.role === 'driver') {
+                document.getElementById('driver-actions').style.display = 'block';
+                const requestsList = document.getElementById('requests-list');
+                
+                const requests = JSON.parse(localStorage.getItem('rideRequests') || '[]').filter(req => req.rideId === rideId);
+                if (requests.length > 0) {
+                    requests.forEach(req => {
+                        const requestItem = document.createElement('div');
+                        requestItem.classList.add('request-item');
+                        requestItem.innerHTML = `
+                            <span>Pedido de <strong>${req.riderName}</strong> - Status: ${req.status}</span>
+                            <div>
+                                <button class="btn btn-primary accept-btn" data-request-id="${req.id}" ${req.status !== 'pending' ? 'disabled' : ''}>Aceitar</button>
+                                <button class="btn btn-danger reject-btn" data-request-id="${req.id}" ${req.status !== 'pending' ? 'disabled' : ''}>Rejeitar</button>
+                            </div>
+                        `;
+                        requestsList.appendChild(requestItem);
+                    });
+                } else {
+                    requestsList.innerHTML = '<p>Nenhum pedido recebido para esta carona.</p>';
+                }
+
+                requestsList.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('accept-btn')) {
+                        const requestId = e.target.dataset.requestId;
+                        let allRequests = JSON.parse(localStorage.getItem('rideRequests'));
+                        const request = allRequests.find(r => r.id === requestId);
+                        request.status = 'accepted';
+                        
+                        // Atualiza a carona com o novo passageiro
+                        let allRides = JSON.parse(localStorage.getItem('rides'));
+                        const currentRide = allRides.find(r => r.id === rideId);
+                        currentRide.passengers.push(request.riderId);
+                        
+                        localStorage.setItem('rideRequests', JSON.stringify(allRequests));
+                        localStorage.setItem('rides', JSON.stringify(allRides));
+                        alert('Pedido aceito!');
+                        location.reload(); // Recarrega para refletir a mudança
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oferecer Carona - Carpool App</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+</head>
+<body>
+    <header class="header">
+        <div class="header-container">
+            <div class="logo">
+                <a href="index.html">Carpool App</a>
+            </div>
+            <nav>
+                <ul class="nav-links">
+                    <li><a href="dashboard-driver.html">Dashboard</a></li>
+                    <li><a href="#" onclick="logoutUser(); window.location.href='index.html';">Sair</a></li>
+                </ul>
+            </nav>
+            <div id="theme-switcher" class="theme-switcher">
+                <i class="fas fa-moon"></i>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content container">
+        <div class="form-container">
+            <h1>Oferecer uma Carona</h1>
+            <form id="offer-ride-form">
+                <div class="form-group">
+                    <label for="driverName">Nome do Motorista</label>
+                    <input type="text" id="driverName" class="form-control" disabled>
+                </div>
+                <div class="form-group">
+                    <label for="carType">Tipo do Carro</label>
+                    <select id="carType" name="carType" class="form-control" required>
+                        <option value="">Selecione...</option>
+                        <option value="Sedan">Sedan</option>
+                        <option value="SUV">SUV</option>
+                        <option value="Hatchback">Hatchback</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="capacity">Capacidade (vagas)</label>
+                    <input type="number" id="capacity" name="capacity" class="form-control" min="1" max="10" required>
+                </div>
+                <div class="form-group">
+                    <label for="shift">Turno</label>
+                    <select id="shift" name="shift" class="form-control" required>
+                        <option value="">Selecione...</option>
+                        <option value="Manhã">Manhã</option>
+                        <option value="Tarde">Tarde</option>
+                        <option value="Noite">Noite</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="rideTime">Horário da Carona</label>
+                    <input type="time" id="rideTime" name="rideTime" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="origin">Local de Partida</label>
+                    <input type="text" id="origin" name="origin" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="destination">Local de Destino</label>
+                    <input type="text" id="destination" name="destination" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="price">Preço (Opcional)</label>
+                    <input type="number" id="price" name="price" class="form-control" min="0">
+                </div>
+                <div class="form-group">
+                    <p>Posicione os marcadores no mapa para origem e destino:</p>
+                    <div id="map"></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Criar Carona</button>
+            </form>
+        </div>
+    </main>
+    
+    <script src="/js/main.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/utils.js"></script>
+    <script src="/js/map.js"></script>
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const currentUser = getCurrentUser();
+            if (!currentUser || currentUser.role !== 'driver') {
+                window.location.href = 'login.html'; // Proteção de rota
+                return;
+            }
+            document.getElementById('driverName').value = currentUser.username;
+
+            initMap('map');
+            let originCoords = null;
+            let destinationCoords = null;
+
+            map.on('click', (e) => {
+                if (!originCoords) {
+                    originCoords = e.latlng;
+                    if (originMarker) map.removeLayer(originMarker);
+                    originMarker = L.marker(originCoords).addTo(map).bindPopup("Origem").openPopup();
+                    document.getElementById('origin').value = `${originCoords.lat.toFixed(4)}, ${originCoords.lng.toFixed(4)}`;
+                } else if (!destinationCoords) {
+                    destinationCoords = e.latlng;
+                    if (destinationMarker) map.removeLayer(destinationMarker);
+                    destinationMarker = L.marker(destinationCoords).addTo(map).bindPopup("Destino").openPopup();
+                    document.getElementById('destination').value = `${destinationCoords.lat.toFixed(4)}, ${destinationCoords.lng.toFixed(4)}`;
+                    setMarkers(originCoords, destinationCoords);
+                }
+            });
+
+            document.getElementById('offer-ride-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const form = e.target;
+                const newRide = {
+                    id: Date.now().toString(),
+                    driverId: currentUser.id,
+                    driverName: currentUser.username,
+                    carType: form.carType.value,
+                    capacity: parseInt(form.capacity.value),
+                    shift: form.shift.value,
+                    time: form.rideTime.value,
+                    originName: form.origin.value,
+                    destinationName: form.destination.value,
+                    price: form.price.value ? parseFloat(form.price.value) : 0,
+                    originCoords: originCoords,
+                    destinationCoords: destinationCoords,
+                    passengers: [],
+                    eta: calculateETA(originCoords, destinationCoords),
+                };
+
+                // Salva a carona no localStorage
+                let rides = JSON.parse(localStorage.getItem('rides')) || [];
+                rides.push(newRide);
+                localStorage.setItem('rides', JSON.stringify(rides));
+
+                alert('Carona criada com sucesso!');
+                window.location.href = 'dashboard-driver.html';
+            });
+        });
+    </script>
+</body>
+</html>

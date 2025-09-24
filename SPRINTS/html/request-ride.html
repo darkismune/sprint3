@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pedir Carona - Carpool App</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="header-container">
+            <div class="logo">
+                <a href="index.html">Carpool App</a>
+            </div>
+            <nav>
+                <ul class="nav-links">
+                    <li><a href="dashboard-rider.html">Dashboard</a></li>
+                    <li><a href="#" onclick="logoutUser(); window.location.href='index.html';">Sair</a></li>
+                </ul>
+            </nav>
+            <div id="theme-switcher" class="theme-switcher">
+                <i class="fas fa-moon"></i>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content container">
+        <div class="list-container">
+            <h1>Caronas Disponíveis</h1>
+            <div class="form-group">
+                <label for="filterShift">Filtrar por Turno</label>
+                <select id="filterShift" class="form-control">
+                    <option value="all">Todos</option>
+                    <option value="Manhã">Manhã</option>
+                    <option value="Tarde">Tarde</option>
+                    <option value="Noite">Noite</option>
+                </select>
+            </div>
+            <div id="available-rides-list" class="ride-list">
+                </div>
+        </div>
+    </main>
+
+    <script src="/js/main.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/utils.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const currentUser = getCurrentUser();
+            if (!currentUser || currentUser.role !== 'rider') {
+                window.location.href = 'login.html'; // Proteção de rota
+                return;
+            }
+
+            const ridesList = document.getElementById('available-rides-list');
+            const filterSelect = document.getElementById('filterShift');
+            
+            // Skeleton loading
+            const skeletonHTML = '<div class="ride-card skeleton"><p class="skeleton-text"></p><p class="skeleton-text"></p></div>';
+            ridesList.innerHTML = skeletonHTML.repeat(4);
+
+            const allRides = JSON.parse(localStorage.getItem('rides')) || [];
+            
+            function renderRides(filterShift) {
+                ridesList.innerHTML = ''; // Limpa a lista
+                const filteredRides = filterShift === 'all' ? allRides : allRides.filter(ride => ride.shift === filterShift);
+
+                if (filteredRides.length > 0) {
+                    filteredRides.forEach(ride => {
+                        const card = createRideCard(ride, 'rider');
+                        const requestBtn = document.createElement('a');
+                        requestBtn.href = `ride-details.html?id=${ride.id}`;
+                        requestBtn.classList.add('btn', 'btn-secondary');
+                        requestBtn.textContent = 'Pedir Carona';
+                        card.querySelector('.actions').appendChild(requestBtn);
+                        ridesList.appendChild(card);
+                    });
+                } else {
+                    ridesList.innerHTML = '<p>Nenhuma carona disponível para o filtro selecionado.</p>';
+                }
+            }
+
+            // Simulate network delay
+            setTimeout(() => {
+                renderRides('all');
+            }, 1000); // 1 segundo de delay
+
+            filterSelect.addEventListener('change', (e) => {
+                renderRides(e.target.value);
+            });
+        });
+    </script>
+</body>
+</html>
